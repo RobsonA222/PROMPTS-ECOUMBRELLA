@@ -1,0 +1,1689 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ECOUmbrella – Recicle. Conecte. Ganhe.</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    :root {
+      --verde-escuro: #1a3a2e;
+      --verde-medio: #2d6a4f;
+      --verde-claro: #52b788;
+      --menta: #b7e4c7;
+      --amarelo: #f9c74f;
+      --laranja: #f3722c;
+      --branco: #f8fdf9;
+      --texto: #1a3a2e;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background-color: var(--branco);
+      color: var(--texto);
+      font-family: 'Syne', sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* ── NOISE TEXTURE OVERLAY ── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 9999;
+    }
+
+    /* ── HEADER ── */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: var(--verde-escuro);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 48px;
+      border-bottom: 3px solid var(--verde-claro);
+    }
+
+    .logo {
+      font-family: 'Space Mono', monospace;
+      font-size: 1.5rem;
+      color: var(--amarelo);
+      letter-spacing: -1px;
+    }
+
+    .logo span { color: var(--verde-claro); }
+
+    nav { display: flex; gap: 36px; }
+
+    nav a {
+      color: var(--menta);
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      transition: color 0.2s;
+      position: relative;
+    }
+
+    nav a::after {
+      content: '';
+      position: absolute;
+      bottom: -4px;
+      left: 0;
+      width: 0;
+      height: 2px;
+      background: var(--amarelo);
+      transition: width 0.3s;
+    }
+
+    nav a:hover { color: var(--amarelo); }
+    nav a:hover::after { width: 100%; }
+
+    /* ── HERO ── */
+    .hero {
+      min-height: 92vh;
+      background: var(--verde-escuro);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      align-items: center;
+      padding: 80px 80px 60px;
+      gap: 60px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero::before {
+      content: '';
+      position: absolute;
+      right: -150px;
+      top: -150px;
+      width: 600px;
+      height: 600px;
+      background: radial-gradient(circle, var(--verde-medio) 0%, transparent 70%);
+      opacity: 0.5;
+    }
+
+    .hero::after {
+      content: '';
+      position: absolute;
+      left: 40%;
+      bottom: -80px;
+      width: 300px;
+      height: 300px;
+      border: 60px solid var(--verde-claro);
+      border-radius: 50%;
+      opacity: 0.08;
+    }
+
+    .hero-texto { position: relative; z-index: 2; }
+
+    .hero-badge {
+      display: inline-block;
+      background: var(--verde-claro);
+      color: var(--verde-escuro);
+      font-family: 'Space Mono', monospace;
+      font-size: 0.75rem;
+      padding: 6px 14px;
+      border-radius: 999px;
+      margin-bottom: 24px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+    }
+
+    .hero h1 {
+      font-size: clamp(2.8rem, 5vw, 4.5rem);
+      font-weight: 800;
+      line-height: 1.05;
+      color: var(--branco);
+      margin-bottom: 24px;
+    }
+
+    .hero h1 em {
+      font-style: normal;
+      color: var(--amarelo);
+      display: block;
+    }
+
+    .hero p {
+      font-size: 1.1rem;
+      color: var(--menta);
+      max-width: 460px;
+      line-height: 1.7;
+      margin-bottom: 36px;
+    }
+
+    .hero-cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--amarelo);
+      color: var(--verde-escuro);
+      padding: 14px 32px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 1rem;
+      text-decoration: none;
+      transition: background 0.2s, transform 0.2s;
+    }
+
+    .hero-cta:hover { background: var(--laranja); transform: translateY(-2px); }
+
+    .hero-visual {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    /* Big animated leaf icon */
+    .leaf-icon {
+      width: 320px;
+      height: 320px;
+      animation: float 5s ease-in-out infinite;
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0px) rotate(-3deg); }
+      50%       { transform: translateY(-18px) rotate(3deg); }
+    }
+
+    /* ── STATS BAR ── */
+    .stats-bar {
+      background: var(--verde-claro);
+      display: flex;
+      justify-content: space-around;
+      padding: 28px 40px;
+      flex-wrap: wrap;
+      gap: 20px;
+    }
+
+    .stat { text-align: center; }
+
+    .stat-num {
+      font-family: 'Space Mono', monospace;
+      font-size: 2.2rem;
+      font-weight: 700;
+      color: var(--verde-escuro);
+      display: block;
+    }
+
+    .stat-label {
+      font-size: 0.85rem;
+      color: var(--verde-escuro);
+      opacity: 0.8;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    /* ── SECTION GENERIC ── */
+    section {
+      padding: 90px 80px;
+      max-width: 1300px;
+      margin: 0 auto;
+    }
+
+    .section-label {
+      font-family: 'Space Mono', monospace;
+      font-size: 0.75rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--verde-claro);
+      margin-bottom: 12px;
+    }
+
+    .section-title {
+      font-size: clamp(1.8rem, 3vw, 2.6rem);
+      font-weight: 800;
+      color: var(--verde-escuro);
+      margin-bottom: 16px;
+      line-height: 1.15;
+    }
+
+    .section-desc {
+      font-size: 1.05rem;
+      color: #4a6d5c;
+      max-width: 560px;
+      line-height: 1.7;
+      margin-bottom: 52px;
+    }
+
+    /* ── FEATURES ── */
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 24px;
+    }
+
+    .feature-card {
+      background: white;
+      border: 2px solid var(--menta);
+      border-radius: 16px;
+      padding: 36px 28px;
+      transition: border-color 0.25s, transform 0.25s, box-shadow 0.25s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .feature-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 4px;
+      background: linear-gradient(90deg, var(--verde-claro), var(--amarelo));
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform 0.3s;
+    }
+
+    .feature-card:hover::before { transform: scaleX(1); }
+    .feature-card:hover { transform: translateY(-6px); box-shadow: 0 16px 40px rgba(42, 100, 80, 0.12); border-color: var(--verde-claro); }
+
+    .feature-icon {
+      font-size: 2.4rem;
+      margin-bottom: 18px;
+      display: block;
+    }
+
+    .feature-card h3 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--verde-escuro);
+      margin-bottom: 10px;
+    }
+
+    .feature-card p { font-size: 0.95rem; color: #5a7668; line-height: 1.65; }
+
+    /* ── MAP ── */
+    #coleta { background: #eef7f1; border-radius: 24px; max-width: 100%; padding: 90px 80px; }
+
+    .map-wrapper {
+      border-radius: 16px;
+      overflow: hidden;
+      border: 3px solid var(--verde-claro);
+      box-shadow: 0 20px 60px rgba(0,0,0,0.1);
+    }
+
+    .map-wrapper iframe { width: 100%; height: 420px; display: block; border: 0; }
+
+    /* ── RANKING ── */
+    .ranking-list { display: flex; flex-direction: column; gap: 16px; max-width: 600px; }
+
+    .ranking-item {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      background: white;
+      border: 2px solid var(--menta);
+      border-radius: 12px;
+      padding: 20px 28px;
+      transition: border-color 0.2s, transform 0.2s;
+    }
+
+    .ranking-item:hover { border-color: var(--verde-claro); transform: translateX(6px); }
+
+    .rank-pos {
+      font-family: 'Space Mono', monospace;
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: var(--verde-claro);
+      min-width: 40px;
+    }
+
+    .rank-pos.gold  { color: #f9c74f; }
+    .rank-pos.silver{ color: #adb5bd; }
+    .rank-pos.bronze{ color: #cd7f32; }
+
+    .rank-info { flex: 1; }
+    .rank-info strong { display: block; font-size: 1.05rem; color: var(--verde-escuro); }
+    .rank-info span   { font-size: 0.85rem; color: #6b8c7b; }
+
+    .rank-pts {
+      font-family: 'Space Mono', monospace;
+      font-size: 1rem;
+      font-weight: 700;
+      background: var(--menta);
+      color: var(--verde-escuro);
+      padding: 6px 14px;
+      border-radius: 999px;
+    }
+
+    /* ── PARTNERS ── */
+    .partners-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 20px;
+    }
+
+    .partner-card {
+      background: var(--verde-escuro);
+      color: var(--menta);
+      border-radius: 16px;
+      padding: 32px 24px;
+      text-align: center;
+      transition: background 0.25s, transform 0.25s;
+    }
+
+    .partner-card:hover { background: var(--verde-medio); transform: translateY(-4px); }
+
+    .partner-icon { font-size: 2rem; margin-bottom: 12px; display: block; }
+
+    .partner-card h3 { font-size: 1.05rem; font-weight: 700; color: var(--amarelo); margin-bottom: 8px; }
+    .partner-card p  { font-size: 0.88rem; opacity: 0.85; line-height: 1.5; }
+
+    /* ── CTA BANNER ── */
+    .cta-banner {
+      background: linear-gradient(135deg, var(--verde-escuro) 0%, var(--verde-medio) 100%);
+      border-radius: 24px;
+      padding: 70px 60px;
+      text-align: center;
+      margin: 0 40px 80px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .cta-banner::before {
+      content: '♻';
+      position: absolute;
+      font-size: 22rem;
+      opacity: 0.04;
+      top: -60px;
+      right: -40px;
+      line-height: 1;
+    }
+
+    .cta-banner h2 { font-size: 2.4rem; font-weight: 800; color: white; margin-bottom: 16px; }
+    .cta-banner p  { color: var(--menta); font-size: 1.05rem; margin-bottom: 36px; max-width: 500px; margin-left: auto; margin-right: auto; }
+
+    .cta-banner .btn {
+      display: inline-block;
+      background: var(--amarelo);
+      color: var(--verde-escuro);
+      padding: 14px 40px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 1rem;
+      text-decoration: none;
+      transition: background 0.2s, transform 0.2s;
+    }
+
+    .cta-banner .btn:hover { background: var(--laranja); color: white; transform: scale(1.04); }
+
+    /* ── FOOTER ── */
+    footer {
+      background: var(--verde-escuro);
+      color: var(--menta);
+      text-align: center;
+      padding: 40px 20px;
+      font-size: 0.9rem;
+      border-top: 3px solid var(--verde-claro);
+    }
+
+    footer a { color: var(--amarelo); text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+
+    .footer-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      max-width: 1100px;
+      margin: 0 auto 24px;
+      flex-wrap: wrap;
+      gap: 20px;
+    }
+
+    .footer-logo {
+      font-family: 'Space Mono', monospace;
+      font-size: 1.4rem;
+      color: var(--amarelo);
+    }
+
+    .footer-links { display: flex; gap: 28px; flex-wrap: wrap; }
+    .footer-links a { color: var(--menta); font-size: 0.85rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; text-decoration: none; transition: color 0.2s; }
+    .footer-links a:hover { color: var(--amarelo); }
+
+    .footer-copy { color: #6b8c7b; font-size: 0.8rem; }
+
+    /* ── SCROLL FADE-IN ── */
+    .fade-in {
+      opacity: 0;
+      transform: translateY(30px);
+      transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+    .fade-in.visible { opacity: 1; transform: none; }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 900px) {
+      .hero { grid-template-columns: 1fr; padding: 60px 32px; text-align: center; }
+      .hero-visual { display: none; }
+      .hero p { margin: 0 auto 32px; }
+      section { padding: 60px 28px; }
+      header { padding: 16px 24px; }
+      nav { gap: 18px; }
+      .cta-banner { margin: 0 16px 60px; padding: 50px 28px; }
+    }
+
+    /* ── MAP LEGENDA ── */
+    .map-legenda {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+    .legenda-item {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--verde-escuro);
+    }
+    .legenda-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      display: inline-block;
+      border: 2px solid rgba(0,0,0,0.15);
+    }
+
+    /* ── MODAL ── */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 30, 20, 0.72);
+      backdrop-filter: blur(6px);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal-overlay.aberto { display: flex; }
+
+    .modal-box {
+      background: var(--branco);
+      border-radius: 20px;
+      padding: 44px 40px 32px;
+      width: 100%;
+      max-width: 500px;
+      position: relative;
+      box-shadow: 0 30px 80px rgba(0,0,0,0.3);
+      animation: modalIn 0.35s cubic-bezier(.34,1.56,.64,1);
+    }
+    @keyframes modalIn {
+      from { opacity: 0; transform: scale(0.88) translateY(30px); }
+      to   { opacity: 1; transform: none; }
+    }
+
+    .modal-fechar {
+      position: absolute;
+      top: 16px; right: 20px;
+      background: none;
+      border: none;
+      font-size: 1.1rem;
+      color: #8aab99;
+      cursor: pointer;
+      transition: color 0.2s;
+    }
+    .modal-fechar:hover { color: var(--laranja); }
+
+    .modal-icon { font-size: 2.4rem; margin-bottom: 8px; }
+
+    .modal-label {
+      font-family: 'Space Mono', monospace;
+      font-size: 0.7rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--verde-claro);
+      margin-bottom: 6px;
+    }
+
+    .modal-title {
+      font-size: 1.7rem;
+      font-weight: 800;
+      color: var(--verde-escuro);
+      margin-bottom: 6px;
+    }
+
+    .modal-sub {
+      font-size: 0.92rem;
+      color: #5a7668;
+      line-height: 1.6;
+      margin-bottom: 24px;
+    }
+
+    .form-grupo {
+      margin-bottom: 16px;
+    }
+    .form-grupo label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--verde-escuro);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .form-grupo input,
+    .form-grupo select {
+      width: 100%;
+      padding: 11px 14px;
+      border: 2px solid var(--menta);
+      border-radius: 8px;
+      font-family: 'Syne', sans-serif;
+      font-size: 0.95rem;
+      color: var(--verde-escuro);
+      background: white;
+      transition: border-color 0.2s;
+      outline: none;
+    }
+    .form-grupo input:focus,
+    .form-grupo select:focus { border-color: var(--verde-claro); }
+
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+    .btn-modal {
+      width: 100%;
+      background: var(--verde-escuro);
+      color: var(--amarelo);
+      border: none;
+      padding: 13px 24px;
+      border-radius: 8px;
+      font-family: 'Syne', sans-serif;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.15s;
+      margin-top: 8px;
+    }
+    .btn-modal:hover { background: var(--verde-medio); transform: translateY(-1px); }
+
+    .btn-modal-sec {
+      flex: 1;
+      background: transparent;
+      border: 2px solid var(--menta);
+      color: var(--verde-escuro);
+      padding: 11px 18px;
+      border-radius: 8px;
+      font-family: 'Syne', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.2s;
+    }
+    .btn-modal-sec:hover { border-color: var(--verde-claro); }
+
+    .btn-row { display: flex; gap: 12px; margin-top: 8px; }
+    .btn-row .btn-modal { flex: 2; margin-top: 0; }
+
+    /* CHECKBOXES */
+    .check-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .check-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #f0faf4;
+      border: 2px solid var(--menta);
+      border-radius: 8px;
+      padding: 10px 14px;
+      cursor: pointer;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--verde-escuro);
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .check-item:hover { border-color: var(--verde-claro); background: #e0f5ea; }
+    .check-item input { accent-color: var(--verde-claro); width: 16px; height: 16px; }
+
+    /* STEP VISIBILITY */
+    .modal-step { display: none; }
+    .modal-step.active { display: block; }
+
+    /* PROGRESS DOTS */
+    .modal-progress {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 24px;
+    }
+    .dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--menta);
+      transition: background 0.3s, transform 0.3s;
+    }
+    .dot.active { background: var(--verde-claro); transform: scale(1.3); }
+
+    /* SUCESSO */
+    .sucesso-circulo {
+      width: 80px; height: 80px;
+      background: var(--verde-claro);
+      color: white;
+      font-size: 2.2rem;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto;
+      animation: popIn 0.5s cubic-bezier(.34,1.56,.64,1);
+    }
+    @keyframes popIn {
+      from { transform: scale(0); }
+      to   { transform: scale(1); }
+    }
+    .pontos-ganhos {
+      background: var(--amarelo);
+      color: var(--verde-escuro);
+      font-weight: 700;
+      font-family: 'Space Mono', monospace;
+      font-size: 0.95rem;
+      padding: 12px 20px;
+      border-radius: 8px;
+      text-align: center;
+      margin-top: 16px;
+    }
+
+    /* ══════════════════════════════════
+       ACESSIBILIDADE
+    ══════════════════════════════════ */
+
+    /* Botão flutuante */
+    .acess-fab {
+      position: fixed;
+      bottom: 28px;
+      right: 28px;
+      z-index: 500;
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      background: var(--verde-escuro);
+      color: var(--amarelo);
+      border: 3px solid var(--verde-claro);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 24px rgba(0,0,0,0.28);
+      transition: transform 0.2s, background 0.2s;
+    }
+    .acess-fab:hover  { background: var(--verde-medio); transform: scale(1.1); }
+    .acess-fab:focus  { outline: 3px solid var(--amarelo); outline-offset: 3px; }
+    .acess-fab.ativo  { background: var(--verde-claro); color: var(--verde-escuro); }
+
+    /* Painel */
+    .acess-painel {
+      position: fixed;
+      bottom: 100px;
+      right: 28px;
+      z-index: 499;
+      width: 320px;
+      background: white;
+      border-radius: 18px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.22);
+      border: 2px solid var(--menta);
+      padding: 0 0 16px;
+      opacity: 0;
+      transform: translateY(16px) scale(0.97);
+      pointer-events: none;
+      transition: opacity 0.25s, transform 0.25s;
+    }
+    .acess-painel.visivel {
+      opacity: 1;
+      transform: none;
+      pointer-events: all;
+    }
+
+    .acess-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--verde-escuro);
+      padding: 14px 18px;
+      border-radius: 16px 16px 0 0;
+    }
+    .acess-titulo {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: 'Space Mono', monospace;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--amarelo);
+      letter-spacing: 0.05em;
+    }
+    .acess-fechar {
+      background: none;
+      border: none;
+      color: var(--menta);
+      font-size: 1rem;
+      cursor: pointer;
+      transition: color 0.2s;
+    }
+    .acess-fechar:hover { color: var(--laranja); }
+
+    .acess-secao { padding: 16px 18px 4px; border-bottom: 1px solid #eef7f1; }
+    .acess-secao:last-child { border-bottom: none; }
+
+    .acess-secao-titulo {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--verde-claro);
+      margin-bottom: 12px;
+    }
+    .acess-secao-desc {
+      font-size: 0.82rem;
+      color: #6b8c7b;
+      line-height: 1.5;
+      margin-bottom: 12px;
+    }
+
+    /* Fonte */
+    .acess-fonte-controles {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .acess-btn-fonte {
+      background: var(--verde-escuro);
+      color: var(--amarelo);
+      border: none;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-family: 'Space Mono', monospace;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.18s;
+    }
+    .acess-btn-fonte.grande { font-size: 1rem; }
+    .acess-btn-fonte:hover  { background: var(--verde-medio); }
+    .acess-btn-fonte:focus  { outline: 2px solid var(--amarelo); outline-offset: 2px; }
+    .acess-fonte-valor {
+      flex: 1;
+      text-align: center;
+      font-family: 'Space Mono', monospace;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--verde-escuro);
+    }
+    .acess-btn-reset {
+      background: #eef7f1;
+      color: var(--verde-escuro);
+      border: none;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: background 0.18s;
+    }
+    .acess-btn-reset:hover { background: var(--menta); }
+
+    /* Daltonismo */
+    .acess-dalton-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+      margin-bottom: 12px;
+    }
+    .acess-dalton-btn {
+      background: #f0faf4;
+      border: 2px solid var(--menta);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-family: 'Syne', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--verde-escuro);
+      cursor: pointer;
+      transition: border-color 0.18s, background 0.18s;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      text-align: center;
+    }
+    .acess-dalton-btn span {
+      font-size: 0.68rem;
+      font-weight: 400;
+      color: #6b8c7b;
+    }
+    .acess-dalton-btn:hover       { border-color: var(--verde-claro); background: #e0f5ea; }
+    .acess-dalton-btn.active      { background: var(--verde-escuro); color: var(--amarelo); border-color: var(--verde-escuro); }
+    .acess-dalton-btn.active span { color: var(--menta); }
+
+    /* Voz */
+    .acess-voz-controles { margin-bottom: 10px; }
+    .acess-toggle {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-family: 'Syne', sans-serif;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--verde-escuro);
+      padding: 4px 0;
+    }
+    .toggle-track {
+      width: 42px;
+      height: 24px;
+      background: #c8e6d8;
+      border-radius: 999px;
+      position: relative;
+      transition: background 0.25s;
+    }
+    .acess-toggle[aria-pressed="true"] .toggle-track { background: var(--verde-claro); }
+    .toggle-thumb {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 18px;
+      height: 18px;
+      background: white;
+      border-radius: 50%;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+      transition: transform 0.25s;
+    }
+    .acess-toggle[aria-pressed="true"] .toggle-thumb { transform: translateX(18px); }
+
+    /* Lendo */
+    .acess-voz-ativo {
+      background: #f0faf4;
+      border-radius: 10px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+    .voz-ondas {
+      display: flex;
+      align-items: flex-end;
+      gap: 3px;
+      height: 20px;
+    }
+    .voz-ondas span {
+      display: block;
+      width: 4px;
+      background: var(--verde-claro);
+      border-radius: 2px;
+      animation: onda 1s ease-in-out infinite;
+    }
+    .voz-ondas span:nth-child(1) { animation-delay: 0s;    height: 8px; }
+    .voz-ondas span:nth-child(2) { animation-delay: 0.1s;  height: 14px; }
+    .voz-ondas span:nth-child(3) { animation-delay: 0.2s;  height: 20px; }
+    .voz-ondas span:nth-child(4) { animation-delay: 0.3s;  height: 14px; }
+    .voz-ondas span:nth-child(5) { animation-delay: 0.4s;  height: 8px; }
+    @keyframes onda {
+      0%,100% { transform: scaleY(0.4); opacity: 0.7; }
+      50%      { transform: scaleY(1);   opacity: 1; }
+    }
+    #voz-texto-atual {
+      font-size: 0.78rem;
+      color: var(--verde-escuro);
+      flex: 1;
+      font-style: italic;
+      max-width: 140px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .acess-btn-parar {
+      background: var(--laranja);
+      color: white;
+      border: none;
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.18s;
+    }
+    .acess-btn-parar:hover { background: #c9541a; }
+
+    /* Highlight de leitura */
+    .leitura-hover {
+      cursor: pointer;
+      outline: 2px dashed transparent;
+      border-radius: 4px;
+      transition: outline 0.15s, background 0.15s;
+    }
+    .leitura-hover:hover { outline: 2px dashed var(--verde-claro); background: rgba(82,183,136,0.08); }
+    .leitura-ativo { background: rgba(249,199,79,0.25) !important; outline: 2px solid var(--amarelo) !important; }
+
+    /* Alto contraste override */
+    body.alto-contraste {
+      --verde-escuro: #000000;
+      --verde-medio:  #003300;
+      --verde-claro:  #00cc66;
+      --menta:        #99ffcc;
+      --amarelo:      #ffff00;
+      --laranja:      #ff6600;
+      --branco:       #ffffff;
+      --texto:        #000000;
+      filter: contrast(1.4);
+    }
+  </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">ECO<span>Umbrella</span></div>
+  <nav>
+    <a href="#sobre">Sobre</a>
+    <a href="#coleta">Coleta</a>
+    <a href="#ranking">Ranking</a>
+    <a href="#parceiros">Parceiros</a>
+  </nav>
+</header>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-texto fade-in">
+    <span class="hero-badge">♻ Plataforma de Sustentabilidade</span>
+    <h1>Recicle.<br><em>Conecte. Ganhe.</em></h1>
+    <p>Transforme o seu condomínio ou comércio em um polo de sustentabilidade. Pontue, suba no ranking e faça a diferença no seu bairro.</p>
+    <a href="#sobre" class="hero-cta">Comece agora →</a>
+  </div>
+  <div class="hero-visual">
+    <svg class="leaf-icon" viewBox="0 0 320 320" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="160" cy="160" r="150" fill="#2d6a4f" opacity="0.18"/>
+      <circle cx="160" cy="160" r="110" fill="#2d6a4f" opacity="0.2"/>
+      <!-- Recycle arrows -->
+      <g transform="translate(160,160)">
+        <!-- Arrow 1 -->
+        <path d="M0,-90 A90,90 0 0,1 77.9,45" stroke="#52b788" stroke-width="18" fill="none" stroke-linecap="round"/>
+        <polygon points="77.9,45 55,25 95,18" fill="#52b788"/>
+        <!-- Arrow 2 -->
+        <path d="M77.9,45 A90,90 0 0,1 -77.9,45" stroke="#b7e4c7" stroke-width="18" fill="none" stroke-linecap="round"/>
+        <polygon points="-77.9,45 -60,65 -95,40" fill="#b7e4c7"/>
+        <!-- Arrow 3 -->
+        <path d="M-77.9,45 A90,90 0 0,1 0,-90" stroke="#f9c74f" stroke-width="18" fill="none" stroke-linecap="round"/>
+        <polygon points="0,-90 -22,-68 -8,-108" fill="#f9c74f"/>
+      </g>
+    </svg>
+  </div>
+</div>
+
+<!-- STATS BAR -->
+<div class="stats-bar">
+  <div class="stat fade-in">
+    <span class="stat-num">+4.200</span>
+    <span class="stat-label">Usuários ativos</span>
+  </div>
+  <div class="stat fade-in">
+    <span class="stat-num">18 t</span>
+    <span class="stat-label">Material reciclado</span>
+  </div>
+  <div class="stat fade-in">
+    <span class="stat-num">320</span>
+    <span class="stat-label">Pontos de coleta</span>
+  </div>
+  <div class="stat fade-in">
+    <span class="stat-num">58</span>
+    <span class="stat-label">Parceiros</span>
+  </div>
+</div>
+
+<!-- SOBRE -->
+<section id="sobre">
+  <div class="fade-in">
+    <p class="section-label">// O que é o ECOUmbrella</p>
+    <h2 class="section-title">Engajamento verde para quem vive nas cidades</h2>
+    <p class="section-desc">Conectamos moradores de condomínios e pequenos comércios para facilitar a coleta seletiva. Nosso foco é o público de 15 a 35 anos: jovens que querem agir, não só discursar.</p>
+  </div>
+  <div class="features-grid">
+    <div class="feature-card fade-in">
+      <span class="feature-icon">🗺️</span>
+      <h3>Mapas de Coleta</h3>
+      <p>Localize pontos de coleta próximos e confira horários de recolhimento em tempo real diretamente pelo app.</p>
+    </div>
+    <div class="feature-card fade-in">
+      <span class="feature-icon">⭐</span>
+      <h3>Sistema de Pontos</h3>
+      <p>Ganhe pontos a cada reciclagem e troque por recompensas sustentáveis: descontos, produtos e muito mais.</p>
+    </div>
+    <div class="feature-card fade-in">
+      <span class="feature-icon">🏆</span>
+      <h3>Ranking Ecológico</h3>
+      <p>Dispute com vizinhos e amigos para liderar o ranking de sustentabilidade do seu condomínio ou bairro.</p>
+    </div>
+    <div class="feature-card fade-in">
+      <span class="feature-icon">🔔</span>
+      <h3>Alertas de Coleta</h3>
+      <p>Receba notificações inteligentes para não perder o dia da coleta e garantir mais pontos na sua conta.</p>
+    </div>
+  </div>
+</section>
+
+<!-- MAPA -->
+<div style="background: #eef7f1; padding: 10px 0;">
+  <section id="coleta" style="background:transparent;">
+    <div class="fade-in">
+      <p class="section-label">// Pontos próximos de você</p>
+      <h2 class="section-title">Mapas de Coleta</h2>
+      <p class="section-desc">Encontre os pontos de coleta mais próximos e saiba o melhor horário para levar o seu material.</p>
+    </div>
+    <div class="map-legenda fade-in">
+      <span class="legenda-item"><span class="legenda-dot" style="background:#2d6a4f"></span>Reciclagem Geral</span>
+      <span class="legenda-item"><span class="legenda-dot" style="background:#f9c74f"></span>Eletrônicos</span>
+      <span class="legenda-item"><span class="legenda-dot" style="background:#4cc9f0"></span>Vidro</span>
+      <span class="legenda-item"><span class="legenda-dot" style="background:#f3722c"></span>Óleo de Cozinha</span>
+    </div>
+    <div class="map-wrapper fade-in">
+      <div id="mapa-coleta" style="width:100%; height:440px; border-radius:14px;"></div>
+    </div>
+  </section>
+</div>
+
+<!-- RANKING -->
+<section id="ranking">
+  <div class="fade-in">
+    <p class="section-label">// Liderança sustentável</p>
+    <h2 class="section-title">Ranking Ecológico</h2>
+    <p class="section-desc">Quem está na frente da reciclagem na sua comunidade? Confira e dispute o topo.</p>
+  </div>
+  <div class="ranking-list fade-in">
+    <div class="ranking-item">
+      <span class="rank-pos gold">#1</span>
+      <div class="rank-info">
+        <strong>João Silva</strong>
+        <span>Condomínio Parque Verde</span>
+      </div>
+      <span class="rank-pts">150 pts</span>
+    </div>
+    <div class="ranking-item">
+      <span class="rank-pos silver">#2</span>
+      <div class="rank-info">
+        <strong>Maria Santos</strong>
+        <span>Edifício Horizonte</span>
+      </div>
+      <span class="rank-pts">120 pts</span>
+    </div>
+    <div class="ranking-item">
+      <span class="rank-pos bronze">#3</span>
+      <div class="rank-info">
+        <strong>Condomínio Verde</strong>
+        <span>Bloco A + B</span>
+      </div>
+      <span class="rank-pts">100 pts</span>
+    </div>
+    <div class="ranking-item">
+      <span class="rank-pos">#4</span>
+      <div class="rank-info">
+        <strong>Carlos Mendes</strong>
+        <span>Vila Sustentável</span>
+      </div>
+      <span class="rank-pts">85 pts</span>
+    </div>
+    <div class="ranking-item">
+      <span class="rank-pos">#5</span>
+      <div class="rank-info">
+        <strong>Ana Ferreira</strong>
+        <span>Residencial Araucária</span>
+      </div>
+      <span class="rank-pts">72 pts</span>
+    </div>
+  </div>
+</section>
+
+<!-- PARCEIROS -->
+<section id="parceiros">
+  <div class="fade-in">
+    <p class="section-label">// Quem apoia a causa</p>
+    <h2 class="section-title">Parceiros Sustentáveis</h2>
+    <p class="section-desc">Empresas que acreditam no mesmo futuro que nós e fortalecem a rede ECOUmbrella.</p>
+  </div>
+  <div class="partners-grid fade-in">
+    <div class="partner-card">
+      <span class="partner-icon">♻️</span>
+      <h3>EcoBrasil</h3>
+      <p>Reciclagem de materiais plásticos e soluções de descarte responsável.</p>
+    </div>
+    <div class="partner-card">
+      <span class="partner-icon">🌿</span>
+      <h3>VerdeMais</h3>
+      <p>Compostagem orgânica e projetos de jardinagem sustentável.</p>
+    </div>
+    <div class="partner-card">
+      <span class="partner-icon">⚡</span>
+      <h3>Energia Limpa</h3>
+      <p>Desenvolvimento de fontes de energia renovável para comunidades.</p>
+    </div>
+    <div class="partner-card">
+      <span class="partner-icon">🌳</span>
+      <h3>Planta & Vida</h3>
+      <p>Projetos de arborização urbana e recuperação de áreas verdes.</p>
+    </div>
+  </div>
+</section>
+
+<!-- CTA BANNER -->
+<div class="cta-banner fade-in">
+  <h2>Faça parte da mudança</h2>
+  <p>Cadastre seu condomínio ou comércio no ECOUmbrella e comece a transformar sua comunidade hoje mesmo.</p>
+  <button class="btn" onclick="abrirModal()">Quero participar →</button>
+</div>
+
+<!-- MODAL CADASTRO -->
+<div id="modal-overlay" class="modal-overlay" onclick="fecharModalFora(event)">
+  <div class="modal-box" id="modal-box">
+    <button class="modal-fechar" onclick="fecharModal()">✕</button>
+
+    <!-- STEP 1 -->
+    <div class="modal-step active" id="step-1">
+      <div class="modal-icon">🌿</div>
+      <p class="modal-label">// Cadastro ECOUmbrella</p>
+      <h2 class="modal-title">Boas-vindas ao movimento!</h2>
+      <p class="modal-sub">Preencha seus dados para entrar na plataforma e começar a reciclar.</p>
+      <div class="form-grupo">
+        <label>Nome completo</label>
+        <input type="text" id="inp-nome" placeholder="Ex: João Silva" />
+      </div>
+      <div class="form-grupo">
+        <label>E-mail</label>
+        <input type="email" id="inp-email" placeholder="joao@email.com" />
+      </div>
+      <div class="form-grupo">
+        <label>Telefone</label>
+        <input type="tel" id="inp-tel" placeholder="(11) 99999-9999" />
+      </div>
+      <button class="btn-modal" onclick="irStep(2)">Próximo →</button>
+    </div>
+
+    <!-- STEP 2 -->
+    <div class="modal-step" id="step-2">
+      <div class="modal-icon">🏢</div>
+      <p class="modal-label">// Passo 2 de 3</p>
+      <h2 class="modal-title">Onde você mora?</h2>
+      <p class="modal-sub">Usamos isso para mapear seu ponto de coleta mais próximo.</p>
+      <div class="form-grupo">
+        <label>CEP</label>
+        <input type="text" id="inp-cep" placeholder="00000-000" />
+      </div>
+      <div class="form-row">
+        <div class="form-grupo">
+          <label>Cidade</label>
+          <input type="text" id="inp-cidade" placeholder="São Paulo" />
+        </div>
+        <div class="form-grupo">
+          <label>Bairro</label>
+          <input type="text" id="inp-bairro" placeholder="Centro" />
+        </div>
+      </div>
+      <div class="form-grupo">
+        <label>Tipo de local</label>
+        <select id="inp-tipo">
+          <option value="">Selecione...</option>
+          <option>Condomínio residencial</option>
+          <option>Comércio / Empresa</option>
+          <option>Casa individual</option>
+          <option>Escola / Universidade</option>
+        </select>
+      </div>
+      <div class="btn-row">
+        <button class="btn-modal-sec" onclick="irStep(1)">← Voltar</button>
+        <button class="btn-modal" onclick="irStep(3)">Próximo →</button>
+      </div>
+    </div>
+
+    <!-- STEP 3 -->
+    <div class="modal-step" id="step-3">
+      <div class="modal-icon">♻️</div>
+      <p class="modal-label">// Passo 3 de 3</p>
+      <h2 class="modal-title">O que você recicla?</h2>
+      <p class="modal-sub">Selecione os materiais que você costuma separar para reciclagem.</p>
+      <div class="check-grid">
+        <label class="check-item"><input type="checkbox" checked /> <span>📦 Papelão / Papel</span></label>
+        <label class="check-item"><input type="checkbox" /> <span>🧴 Plástico</span></label>
+        <label class="check-item"><input type="checkbox" /> <span>🥫 Metal / Latas</span></label>
+        <label class="check-item"><input type="checkbox" /> <span>🍾 Vidro</span></label>
+        <label class="check-item"><input type="checkbox" /> <span>📱 Eletrônicos</span></label>
+        <label class="check-item"><input type="checkbox" /> <span>🍳 Óleo de cozinha</span></label>
+      </div>
+      <div class="form-grupo" style="margin-top:16px;">
+        <label>Como ficou sabendo do ECOUmbrella?</label>
+        <select>
+          <option>Redes sociais</option>
+          <option>Amigos / família</option>
+          <option>Escola / Trabalho</option>
+          <option>Outro</option>
+        </select>
+      </div>
+      <div class="btn-row">
+        <button class="btn-modal-sec" onclick="irStep(2)">← Voltar</button>
+        <button class="btn-modal" onclick="concluirCadastro()">Finalizar cadastro 🎉</button>
+      </div>
+    </div>
+
+    <!-- SUCESSO -->
+    <div class="modal-step" id="step-sucesso">
+      <div class="sucesso-circulo">✓</div>
+      <h2 class="modal-title" style="text-align:center; margin-top:20px;">Cadastro realizado!</h2>
+      <p class="modal-sub" style="text-align:center;">Bem-vindo(a) ao ECOUmbrella, <strong id="nome-confirmado"></strong>! 🌿<br>Em breve você receberá um e-mail com os próximos passos.</p>
+      <div class="pontos-ganhos">+50 pontos de boas-vindas 🏆</div>
+      <button class="btn-modal" style="margin-top:24px; width:100%;" onclick="fecharModal()">Começar a reciclar →</button>
+    </div>
+
+    <!-- PROGRESS DOTS -->
+    <div class="modal-progress" id="modal-progress">
+      <span class="dot active" id="dot-1"></span>
+      <span class="dot" id="dot-2"></span>
+      <span class="dot" id="dot-3"></span>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════
+     BOTÃO FLUTUANTE DE ACESSIBILIDADE
+════════════════════════════════════════ -->
+<button
+  id="btn-acess"
+  class="acess-fab"
+  onclick="togglePainelAcess()"
+  aria-label="Abrir painel de acessibilidade"
+  title="Acessibilidade"
+>
+  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <circle cx="12" cy="5" r="1.5"/>
+    <path d="M8 8h8M10 21v-6l-2-3h8l-2 3v6"/>
+    <path d="M9 11l-2 4M15 11l2 4"/>
+  </svg>
+</button>
+
+<!-- PAINEL DE ACESSIBILIDADE -->
+<div id="painel-acess" class="acess-painel" role="dialog" aria-label="Painel de acessibilidade" aria-hidden="true">
+  <div class="acess-header">
+    <span class="acess-titulo">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="1.5"/><path d="M8 8h8M10 21v-6l-2-3h8l-2 3v6"/></svg>
+      Acessibilidade
+    </span>
+    <button class="acess-fechar" onclick="togglePainelAcess()" aria-label="Fechar painel">✕</button>
+  </div>
+
+  <!-- TAMANHO DA FONTE -->
+  <div class="acess-secao">
+    <p class="acess-secao-titulo">Tamanho da fonte</p>
+    <div class="acess-fonte-controles">
+      <button class="acess-btn-fonte" onclick="alterarFonte(-1)" aria-label="Diminuir fonte">A−</button>
+      <span class="acess-fonte-valor" id="fonte-valor">100%</span>
+      <button class="acess-btn-fonte grande" onclick="alterarFonte(1)" aria-label="Aumentar fonte">A+</button>
+      <button class="acess-btn-reset" onclick="resetarFonte()" aria-label="Resetar fonte">↺</button>
+    </div>
+  </div>
+
+  <!-- DALTONISMO -->
+  <div class="acess-secao">
+    <p class="acess-secao-titulo">Filtros para daltonismo</p>
+    <div class="acess-dalton-grid">
+      <button class="acess-dalton-btn active" id="dalton-normal"    onclick="aplicarFiltro('normal')"       aria-pressed="true">Normal</button>
+      <button class="acess-dalton-btn"         id="dalton-protanopia"  onclick="aplicarFiltro('protanopia')"   aria-pressed="false">Protanopia<span>vermelho</span></button>
+      <button class="acess-dalton-btn"         id="dalton-deuteranopia" onclick="aplicarFiltro('deuteranopia')" aria-pressed="false">Deuteranopia<span>verde</span></button>
+      <button class="acess-dalton-btn"         id="dalton-tritanopia"  onclick="aplicarFiltro('tritanopia')"   aria-pressed="false">Tritanopia<span>azul</span></button>
+      <button class="acess-dalton-btn"         id="dalton-achromatopsia" onclick="aplicarFiltro('achromatopsia')" aria-pressed="false">Acromatopsia<span>sem cor</span></button>
+      <button class="acess-dalton-btn"         id="dalton-alto-contraste" onclick="aplicarFiltro('alto-contraste')" aria-pressed="false">Alto contraste</button>
+    </div>
+  </div>
+
+  <!-- LEITURA POR VOZ -->
+  <div class="acess-secao">
+    <p class="acess-secao-titulo">Leitura por voz</p>
+    <p class="acess-secao-desc">Clique em qualquer parágrafo ou título para ouvi-lo em voz alta.</p>
+    <div class="acess-voz-controles">
+      <button class="acess-toggle" id="btn-voz" onclick="toggleVoz()" aria-pressed="false">
+        <span class="toggle-track"><span class="toggle-thumb"></span></span>
+        <span id="voz-label">Desativada</span>
+      </button>
+    </div>
+    <div class="acess-voz-ativo" id="voz-lendo" style="display:none;">
+      <div class="voz-ondas">
+        <span></span><span></span><span></span><span></span><span></span>
+      </div>
+      <span id="voz-texto-atual">Lendo…</span>
+      <button class="acess-btn-parar" onclick="pararLeitura()" aria-label="Parar leitura">⏹ Parar</button>
+    </div>
+  </div>
+</div>
+
+<!-- SVG FILTER DEFS (daltonismo) -->
+<svg style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">
+  <defs>
+    <filter id="filter-protanopia">
+      <feColorMatrix type="matrix" values="
+        0.567 0.433 0     0 0
+        0.558 0.442 0     0 0
+        0     0.242 0.758 0 0
+        0     0     0     1 0"/>
+    </filter>
+    <filter id="filter-deuteranopia">
+      <feColorMatrix type="matrix" values="
+        0.625 0.375 0   0 0
+        0.700 0.300 0   0 0
+        0     0.300 0.7 0 0
+        0     0     0   1 0"/>
+    </filter>
+    <filter id="filter-tritanopia">
+      <feColorMatrix type="matrix" values="
+        0.950 0.050 0     0 0
+        0     0.433 0.567 0 0
+        0     0.475 0.525 0 0
+        0     0     0     1 0"/>
+    </filter>
+    <filter id="filter-achromatopsia">
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+  </defs>
+</svg>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-top">
+    <span class="footer-logo">ECOUmbrella</span>
+    <div class="footer-links">
+      <a href="#sobre">Sobre</a>
+      <a href="#coleta">Coleta</a>
+      <a href="#ranking">Ranking</a>
+      <a href="#parceiros">Parceiros</a>
+    </div>
+  </div>
+  <p class="footer-copy">© 2025 ECOUmbrella · Feito com 🌿 para um planeta melhor · <a href="mailto:contato@ecoumbrella.com.br">contato@ecoumbrella.com.br</a></p>
+</footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+  // ── SCROLL FADE-IN ──
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => { if (entry.isIntersecting) entry.target.classList.add('visible'); });
+  }, { threshold: 0.12 });
+  document.querySelectorAll('.fade-in').forEach(el => observer.observe(el));
+
+  // ── STATS ANIMATION ──
+  const statsObserver = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        const nums = entry.target.querySelectorAll('.stat-num');
+        const data = [4200, 18, 320, 58];
+        const sfx  = ['', ' t', '', ''];
+        const pfx  = ['+', '', '', ''];
+        nums.forEach((el, i) => {
+          let c = 0;
+          const target = data[i];
+          const timer = setInterval(() => {
+            c += target / 55;
+            if (c >= target) { c = target; clearInterval(timer); }
+            el.textContent = pfx[i] + Math.round(c).toLocaleString('pt-BR') + sfx[i];
+          }, 16);
+        });
+        statsObserver.disconnect();
+      }
+    });
+  }, { threshold: 0.5 });
+  const statsBar = document.querySelector('.stats-bar');
+  if (statsBar) statsObserver.observe(statsBar);
+
+  // ── MAPA LEAFLET COM PONTOS FICTÍCIOS ──
+  const mapa = L.map('mapa-coleta').setView([-23.5505, -46.6333], 13);
+
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© <a href="https://openstreetmap.org">OpenStreetMap</a>',
+    maxZoom: 18
+  }).addTo(mapa);
+
+  function icone(cor) {
+    return L.divIcon({
+      className: '',
+      html: `<div style="
+        width:34px;height:34px;
+        background:${cor};
+        border:3px solid white;
+        border-radius:50% 50% 50% 0;
+        transform:rotate(-45deg);
+        box-shadow:0 3px 10px rgba(0,0,0,0.25);
+      "></div>`,
+      iconSize: [34, 34],
+      iconAnchor: [17, 34],
+      popupAnchor: [0, -34]
+    });
+  }
+
+  const pontos = [
+    { lat: -23.5480, lng: -46.6388, nome: "Ecoponto Paulista", tipo: "Reciclagem Geral", horario: "Seg–Sex: 8h–18h | Sáb: 8h–13h", cor: "#2d6a4f", materiais: "Papel, Plástico, Metal, Vidro" },
+    { lat: -23.5612, lng: -46.6560, nome: "Ecoponto Pinheiros", tipo: "Reciclagem Geral", horario: "Seg–Sex: 7h–19h | Sáb: 8h–14h", cor: "#2d6a4f", materiais: "Papel, Plástico, Metal" },
+    { lat: -23.5435, lng: -46.6210, nome: "Coleta de Eletrônicos Bela Vista", tipo: "Eletrônicos", horario: "Ter e Qui: 10h–17h", cor: "#f9c74f", materiais: "Celulares, Baterias, Computadores" },
+    { lat: -23.5710, lng: -46.6450, nome: "Vidro Reciclável Moema", tipo: "Vidro", horario: "Seg–Sáb: 9h–17h", cor: "#4cc9f0", materiais: "Garrafas, Potes, Frascos" },
+    { lat: -23.5380, lng: -46.6500, nome: "Ponto de Óleo Higienópolis", tipo: "Óleo de Cozinha", horario: "Seg–Sex: 8h–17h", cor: "#f3722c", materiais: "Óleo vegetal usado" },
+    { lat: -23.5560, lng: -46.6200, nome: "Ecoponto Liberdade", tipo: "Reciclagem Geral", horario: "Seg–Sex: 8h–18h | Sáb: 8h–12h", cor: "#2d6a4f", materiais: "Papel, Plástico, Metal, Vidro" },
+    { lat: -23.5660, lng: -46.6300, nome: "Coleta de Eletrônicos Vila Mariana", tipo: "Eletrônicos", horario: "Qua e Sex: 9h–16h", cor: "#f9c74f", materiais: "Televisores, Celulares, Baterias" },
+    { lat: -23.5490, lng: -46.6700, nome: "Vidro Reciclável Perdizes", tipo: "Vidro", horario: "Seg–Sáb: 8h–18h", cor: "#4cc9f0", materiais: "Garrafas, Vidros planos" },
+    { lat: -23.5320, lng: -46.6350, nome: "Ecoponto Santa Cecília", tipo: "Reciclagem Geral", horario: "Seg–Sex: 7h–19h", cor: "#2d6a4f", materiais: "Papel, Plástico, Metal" },
+    { lat: -23.5740, lng: -46.6600, nome: "Ponto de Óleo Brooklin", tipo: "Óleo de Cozinha", horario: "Ter e Qui: 10h–16h", cor: "#f3722c", materiais: "Óleo vegetal usado" },
+  ];
+
+  pontos.forEach(p => {
+    L.marker([p.lat, p.lng], { icon: icone(p.cor) })
+      .addTo(mapa)
+      .bindPopup(`
+        <div style="font-family:'Syne',sans-serif; min-width:200px;">
+          <strong style="font-size:1rem;color:#1a3a2e;">${p.nome}</strong><br>
+          <span style="display:inline-block;margin:4px 0 8px;background:${p.cor};color:white;padding:2px 10px;border-radius:99px;font-size:0.75rem;font-weight:700;">${p.tipo}</span><br>
+          <span style="font-size:0.82rem;color:#4a6d5c;">🕐 ${p.horario}</span><br>
+          <span style="font-size:0.82rem;color:#4a6d5c;">♻ ${p.materiais}</span>
+        </div>
+      `);
+  });
+
+  // ── MODAL ──
+  function abrirModal() {
+    document.getElementById('modal-overlay').classList.add('aberto');
+    document.body.style.overflow = 'hidden';
+    irStep(1);
+  }
+
+  function fecharModal() {
+    document.getElementById('modal-overlay').classList.remove('aberto');
+    document.body.style.overflow = '';
+  }
+
+  function fecharModalFora(e) {
+    if (e.target === document.getElementById('modal-overlay')) fecharModal();
+  }
+
+  function irStep(n) {
+    document.querySelectorAll('.modal-step').forEach(s => s.classList.remove('active'));
+    document.getElementById('step-' + n).classList.add('active');
+    // atualiza dots
+    [1,2,3].forEach(i => {
+      document.getElementById('dot-' + i)?.classList.toggle('active', i <= n);
+    });
+    if (n === 'sucesso') {
+      document.getElementById('modal-progress').style.display = 'none';
+    } else {
+      document.getElementById('modal-progress').style.display = 'flex';
+    }
+  }
+
+  function concluirCadastro() {
+    const nome = document.getElementById('inp-nome').value.trim() || 'usuário';
+    document.getElementById('nome-confirmado').textContent = nome.split(' ')[0];
+    document.querySelectorAll('.modal-step').forEach(s => s.classList.remove('active'));
+    document.getElementById('step-sucesso').classList.add('active');
+    document.getElementById('modal-progress').style.display = 'none';
+  }
+
+
+  // ══════════════════════════════════
+  // ACESSIBILIDADE
+  // ══════════════════════════════════
+
+  // ── Painel toggle ──
+  function togglePainelAcess() {
+    const painel = document.getElementById('painel-acess');
+    const fab    = document.getElementById('btn-acess');
+    const aberto = painel.classList.toggle('visivel');
+    fab.classList.toggle('ativo', aberto);
+    painel.setAttribute('aria-hidden', !aberto);
+    fab.setAttribute('aria-expanded', aberto);
+  }
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      const p = document.getElementById('painel-acess');
+      if (p.classList.contains('visivel')) togglePainelAcess();
+    }
+  });
+
+  // ── Tamanho da fonte ──
+  let nivelFonte = 0; // -2 a +4 steps de 10%
+  function alterarFonte(delta) {
+    nivelFonte = Math.max(-2, Math.min(4, nivelFonte + delta));
+    const pct = 100 + nivelFonte * 10;
+    document.documentElement.style.fontSize = pct + '%';
+    document.getElementById('fonte-valor').textContent = pct + '%';
+  }
+  function resetarFonte() {
+    nivelFonte = 0;
+    document.documentElement.style.fontSize = '';
+    document.getElementById('fonte-valor').textContent = '100%';
+  }
+
+  // ── Daltonismo ──
+  const filtroMap = {
+    'normal':         '',
+    'protanopia':     'url(#filter-protanopia)',
+    'deuteranopia':   'url(#filter-deuteranopia)',
+    'tritanopia':     'url(#filter-tritanopia)',
+    'achromatopsia':  'url(#filter-achromatopsia)',
+    'alto-contraste': ''
+  };
+
+  function aplicarFiltro(modo) {
+    // Remove classes e estados anteriores
+    document.querySelectorAll('.acess-dalton-btn').forEach(b => {
+      b.classList.remove('active');
+      b.setAttribute('aria-pressed', 'false');
+    });
+    const btn = document.getElementById('dalton-' + modo);
+    if (btn) { btn.classList.add('active'); btn.setAttribute('aria-pressed', 'true'); }
+
+    // Alto contraste usa class no body
+    document.body.classList.toggle('alto-contraste', modo === 'alto-contraste');
+
+    // Aplica o filtro no <html> em vez do <body>.
+    // Filtrar o body cria um novo stacking context que quebra
+    // position:fixed do botão e do painel de acessibilidade.
+    const filtro = filtroMap[modo] || '';
+    document.documentElement.style.filter = filtro;
+  }
+
+  // ── Leitura por voz ──
+  let vozAtiva = false;
+  let leituraAtual = null;
+  const elLegíveis = 'p, h1, h2, h3, h4, li, label, .hero-badge, .section-desc, .rank-info strong';
+
+  function toggleVoz() {
+    vozAtiva = !vozAtiva;
+    const btn   = document.getElementById('btn-voz');
+    const label = document.getElementById('voz-label');
+    btn.setAttribute('aria-pressed', vozAtiva);
+    label.textContent = vozAtiva ? 'Ativada' : 'Desativada';
+
+    if (vozAtiva) {
+      ativarLeitura();
+      falar('Leitura por voz ativada. Clique em qualquer texto para ouvi-lo.');
+    } else {
+      desativarLeitura();
+      pararLeitura();
+    }
+  }
+
+  function ativarLeitura() {
+    document.querySelectorAll(elLegíveis).forEach(el => {
+      if (el.closest('#painel-acess')) return;
+      el.classList.add('leitura-hover');
+      el.setAttribute('tabindex', '0');
+      el.addEventListener('click', aoClicarParaLer);
+      el.addEventListener('keydown', aoTeclarParaLer);
+    });
+  }
+
+  function desativarLeitura() {
+    document.querySelectorAll('.leitura-hover').forEach(el => {
+      el.classList.remove('leitura-hover', 'leitura-ativo');
+      el.removeAttribute('tabindex');
+      el.removeEventListener('click', aoClicarParaLer);
+      el.removeEventListener('keydown', aoTeclarParaLer);
+    });
+    document.getElementById('voz-lendo').style.display = 'none';
+  }
+
+  function aoClicarParaLer(e) {
+    const el = e.currentTarget;
+    const texto = el.innerText.trim();
+    if (!texto) return;
+    // Highlight
+    document.querySelectorAll('.leitura-ativo').forEach(x => x.classList.remove('leitura-ativo'));
+    el.classList.add('leitura-ativo');
+    falar(texto, el);
+  }
+
+  function aoTeclarParaLer(e) {
+    if (e.key === 'Enter' || e.key === ' ') aoClicarParaLer(e);
+  }
+
+  function falar(texto, el) {
+    if (!('speechSynthesis' in window)) {
+      alert('Seu navegador não suporta leitura de voz.');
+      return;
+    }
+    window.speechSynthesis.cancel();
+
+    const utter = new SpeechSynthesisUtterance(texto);
+    utter.lang = 'pt-BR';
+    utter.rate = 0.95;
+    utter.pitch = 1;
+
+    const box   = document.getElementById('voz-lendo');
+    const label = document.getElementById('voz-texto-atual');
+    box.style.display = 'flex';
+    label.textContent = texto.length > 40 ? texto.substring(0, 40) + '…' : texto;
+
+    utter.onend = () => {
+      box.style.display = 'none';
+      if (el) el.classList.remove('leitura-ativo');
+    };
+    utter.onerror = () => { box.style.display = 'none'; };
+
+    leituraAtual = utter;
+    window.speechSynthesis.speak(utter);
+  }
+
+  function pararLeitura() {
+    window.speechSynthesis && window.speechSynthesis.cancel();
+    document.getElementById('voz-lendo').style.display = 'none';
+    document.querySelectorAll('.leitura-ativo').forEach(x => x.classList.remove('leitura-ativo'));
+  }
+
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') fecharModal(); });
+</script>
+
+</body>
+</html>
